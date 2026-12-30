@@ -327,6 +327,24 @@ class TestLrpcClient:
         assert len(caplog.messages) == 1
         assert caplog.messages[0] == "Server reported error 'UnknownService' for call to srv1.add5"
 
+    @pytest.mark.parametrize(("name", "stream_id"), [("server_finite", 3), ("server_infinite", 2)])
+    def test_communicate_server_stream_error(self, name: str, stream_id: int) -> None:
+        # An older server rejects the stream start with a single LrpcMeta.error response.
+        error = struct.pack("<BBBBBBiB", 10, 255, 0, 1, 2, stream_id, 0, 0)
+        client = self.client(error)
+
+        responses = list(client.communicate_all("srv2", name, start=True))
+
+        assert len(responses) == 1
+        assert responses[0].is_error_response
+        assert responses[0].payload == {
+            "type": "UnknownFunctionOrStream",
+            "p1": 2,
+            "p2": stream_id,
+            "p3": 0,
+            "message": "",
+        }
+
     def test_communicate_stream_client_infinite(self) -> None:
         communicator = self.client().communicate_all("srv2", "client_infinite", p0=0xAB, p1=0xCDEF)
         response = next(communicator, None)

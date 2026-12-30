@@ -202,7 +202,7 @@ class LrpcClient:
         while receive_more:
             response = self._receive_response()
 
-            if self._lrpc_def.function(service_name, function_or_stream_name) is not None:
+            if response.is_error_response or self._lrpc_def.function(service_name, function_or_stream_name) is not None:
                 receive_more = False
             else:
                 stream = self._lrpc_def.stream(service_name, function_or_stream_name)
